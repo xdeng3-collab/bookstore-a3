@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # MySQL Database for local testing
+  mysql:
+    image: mysql:8.0
+    container_name: bookstore-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: bookstore
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Customer Service (Backend)
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    ports:
+      - "3001:3000"
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: bookstore
+      PORT: 3000
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Book Service (Backend)
+  book-service:
+    build: ./book-service
+    container_name: book-service
+    ports:
+      - "3002:3000"
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: bookstore
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      PORT: 3000
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Web BFF
+  web-bff:
+    build: ./web-bff
+    container_name: web-bff
+    ports:
+      - "8080:80"
+    environment:
+      URL_BASE_BACKEND_SERVICES: http://host.docker.internal:3001
+      PORT: 80
+    depends_on:
+      - customer-service
+      - book-service
+
+  # Mobile BFF
+  mobile-bff:
+    build: ./mobile-bff
+    container_name: mobile-bff
+    ports:
+      - "8081:80"
+    environment:
+      URL_BASE_BACKEND_SERVICES: http://host.docker.internal:3001
+      PORT: 80
+    depends_on:
+      - customer-service
+      - book-service
+
+volumes:
+  mysql-data:

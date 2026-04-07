@@ -1,0 +1,274 @@
+### Test Requests for A2 Bookstore API
+### Use REST Client extension in VS Code or import to Postman
+
+### Variables
+@baseUrl = http://localhost:80
+@jwtToken = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdGFybG9yZCIsImlzcyI6ImNtdS5lZHUiLCJleHAiOjE4MDAwMDAwMDB9.Xqv8f8VZ8YqKqP0qZ0qZ0qZ0qZ0qZ0qZ0qZ0qZ0qZ0
+
+### Status Check (No auth required)
+GET {{baseUrl}}/status
+
+### ============================================
+### BOOK ENDPOINTS - WEB CLIENT
+### ============================================
+
+### Add Book (Web)
+POST {{baseUrl}}/books
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-0136886099",
+  "title": "Software Architecture in Practice",
+  "Author": "Bass, L.",
+  "description": "The definitive guide to architecting modern software",
+  "genre": "non-fiction",
+  "price": 59.95,
+  "quantity": 106
+}
+
+### Get Book (Web)
+GET {{baseUrl}}/books/978-0136886099
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### Get Book - Alternative endpoint (Web)
+GET {{baseUrl}}/books/isbn/978-0136886099
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### Update Book (Web)
+PUT {{baseUrl}}/books/978-0136886099
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-0136886099",
+  "title": "Software Architecture in Practice",
+  "Author": "Bass, L.",
+  "description": "The definitive guide to architecting modern software",
+  "genre": "non-fiction",
+  "price": 59.95,
+  "quantity": 99
+}
+
+### ============================================
+### BOOK ENDPOINTS - MOBILE CLIENT (iOS)
+### ============================================
+
+### Add Book (iOS)
+POST {{baseUrl}}/books
+Content-Type: application/json
+X-Client-Type: iOS
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-0134685991",
+  "title": "Effective Java",
+  "Author": "Joshua Bloch",
+  "description": "Best practices for Java programming",
+  "genre": "non-fiction",
+  "price": 49.99,
+  "quantity": 50
+}
+
+### Get Book (iOS) - Should return genre as 3 instead of "non-fiction"
+GET {{baseUrl}}/books/978-0134685991
+X-Client-Type: iOS
+Authorization: Bearer {{jwtToken}}
+
+### Get Book (Android) - Should return genre as 3 instead of "non-fiction"
+GET {{baseUrl}}/books/978-0134685991
+X-Client-Type: Android
+Authorization: Bearer {{jwtToken}}
+
+### ============================================
+### CUSTOMER ENDPOINTS - WEB CLIENT
+### ============================================
+
+### Add Customer (Web)
+POST {{baseUrl}}/customers
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "userId": "starlord2002@gmail.com",
+  "name": "Star Lord",
+  "phone": "+14122144122",
+  "address": "48 Galaxy Rd",
+  "address2": "suite 4",
+  "city": "Fargo",
+  "state": "ND",
+  "zipcode": "58102"
+}
+
+### Get Customer by ID (Web)
+GET {{baseUrl}}/customers/1
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### Get Customer by userId (Web)
+GET {{baseUrl}}/customers?userId=starlord2002@gmail.com
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### ============================================
+### CUSTOMER ENDPOINTS - MOBILE CLIENT
+### ============================================
+
+### Add Customer (iOS)
+POST {{baseUrl}}/customers
+Content-Type: application/json
+X-Client-Type: iOS
+Authorization: Bearer {{jwtToken}}
+
+{
+  "userId": "gamora@guardians.com",
+  "name": "Gamora",
+  "phone": "+14155551234",
+  "address": "100 Hero Lane",
+  "city": "San Francisco",
+  "state": "CA",
+  "zipcode": "94102"
+}
+
+### Get Customer by ID (iOS) - Should NOT include address fields
+GET {{baseUrl}}/customers/2
+X-Client-Type: iOS
+Authorization: Bearer {{jwtToken}}
+
+### Get Customer by userId (Android) - Should NOT include address fields
+GET {{baseUrl}}/customers?userId=gamora@guardians.com
+X-Client-Type: Android
+Authorization: Bearer {{jwtToken}}
+
+### ============================================
+### ERROR CASES
+### ============================================
+
+### Missing X-Client-Type header - Should return 400
+GET {{baseUrl}}/books/978-0136886099
+Authorization: Bearer {{jwtToken}}
+
+### Missing Authorization header - Should return 401
+GET {{baseUrl}}/books/978-0136886099
+X-Client-Type: Web
+
+### Invalid JWT token - Should return 401
+GET {{baseUrl}}/books/978-0136886099
+X-Client-Type: Web
+Authorization: Bearer invalid.token.here
+
+### Expired JWT token - Should return 401
+GET {{baseUrl}}/books/978-0136886099
+X-Client-Type: Web
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdGFybG9yZCIsImlzcyI6ImNtdS5lZHUiLCJleHAiOjE2MDAwMDAwMDB9.xxx
+
+### Invalid subject in JWT - Should return 401
+GET {{baseUrl}}/books/978-0136886099
+X-Client-Type: Web
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkdXNlciIsImlzcyI6ImNtdS5lZHUiLCJleHAiOjE4MDAwMDAwMDB9.xxx
+
+### Book not found - Should return 404
+GET {{baseUrl}}/books/999-9999999999
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### Customer not found - Should return 404
+GET {{baseUrl}}/customers/99999
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+### Duplicate ISBN - Should return 422
+POST {{baseUrl}}/books
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-0136886099",
+  "title": "Duplicate Book",
+  "Author": "Test Author",
+  "description": "This should fail",
+  "genre": "fiction",
+  "price": 29.99,
+  "quantity": 10
+}
+
+### Duplicate userId - Should return 422
+POST {{baseUrl}}/customers
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "userId": "starlord2002@gmail.com",
+  "name": "Duplicate User",
+  "phone": "+14155559999",
+  "address": "123 Test St",
+  "city": "Test City",
+  "state": "CA",
+  "zipcode": "12345"
+}
+
+### Invalid email - Should return 400
+POST {{baseUrl}}/customers
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "userId": "not-an-email",
+  "name": "Test User",
+  "phone": "+14155559999",
+  "address": "123 Test St",
+  "city": "Test City",
+  "state": "CA",
+  "zipcode": "12345"
+}
+
+### Invalid state - Should return 400
+POST {{baseUrl}}/customers
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "userId": "test@example.com",
+  "name": "Test User",
+  "phone": "+14155559999",
+  "address": "123 Test St",
+  "city": "Test City",
+  "state": "XX",
+  "zipcode": "12345"
+}
+
+### Missing required fields - Should return 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-1234567890",
+  "title": "Incomplete Book"
+}
+
+### Invalid price format - Should return 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+X-Client-Type: Web
+Authorization: Bearer {{jwtToken}}
+
+{
+  "ISBN": "978-1234567890",
+  "title": "Test Book",
+  "Author": "Test Author",
+  "description": "Test description",
+  "genre": "fiction",
+  "price": 29.999,
+  "quantity": 10
+}

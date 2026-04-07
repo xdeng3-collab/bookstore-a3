@@ -1,0 +1,14 @@
+{
+  "name": "crm-service",
+  "version": "1.0.0",
+  "description": "CRM microservice for customer email notifications",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4",
+    "nodemailer": "^6.9.7",
+    "dotenv": "^16.3.1"
+  }
+}
